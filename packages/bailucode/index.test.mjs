@@ -227,7 +227,8 @@ test("usage is null without a key", async () => {
 
 const WALLET = {
   seed: "user@example.com",
-  code: { planRemain: 8000, planQuota: 8000, addonTokens: 13500000 },
+  code: { planRemain: 8000, planQuota: 8000, addonTokens: 34500000 },
+  claims: [{ id: "checkin", reward: 10500000, sub: "+3,500 Credits · 签到额度", claimed: true }],
   api: { ok: true, quota: 305000000, used: 657, addonRem: 13500000, addonCons: 0, usedEff: 657, quotaEff: 318500000 },
   packs: [{ id: "anthropic", q: 5000000, u: 0 }],
 }
@@ -243,8 +244,8 @@ test("quotaWindows turns the portal wallet into the three lines the dashboard sh
   expectEqual(windows.length, 3)
   const [code, api, pack] = windows
   expectEqual(code.name, "白鹿编码")
-  expectEqual(code.display, "21,500 Credits") // 8,000 plan + 13,500 add-on
-  expectEqual(code.limit, 21500)
+  expectEqual(code.display, "19,500 Credits") // 8,000 plan + 34,500,000/3,000 add-on
+  expectEqual(code.limit, 19500)
   expectEqual(code.used, 0)
 
   expectEqual(api.name, "API 平台")
@@ -609,4 +610,12 @@ test("a portal that is down fails the run instead of asking for a person", async
     expectEqual(got.outcome, "failed", `${status} with ${String(body).slice(0, 8)} should be failed`)
     expectMatch(got.message, /HTTP |失败/)
   }
+})
+
+test("without a credit-quoting claim the add-on is shown in tokens, not guessed", async () => {
+  const wallet = { code: { planRemain: 8000, planQuota: 8000, addonTokens: 34500000 }, api: {}, packs: [], claims: [] }
+  const [code] = quotaWindows(wallet, DASHBOARD)
+  expectMatch(code.display, /8,000 \/ 8,000 Credits/)
+  expectMatch(code.display, /3450 万 Tokens/) // 34,500,000 in 万
+  expectEqual(code.limit, 8000)
 })
